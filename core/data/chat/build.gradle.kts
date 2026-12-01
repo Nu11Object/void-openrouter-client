@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.voidappKmpLibrary)
     alias(libs.plugins.voidappKmpSerialization)
+    alias(libs.plugins.voidappTestBalloon)
 }
 
 kotlin {
@@ -17,6 +18,15 @@ kotlin {
             implementation(libs.ktor.client.core)
             implementation(libs.file.kit.core)
             implementation(libs.kotlinx.serialization.json)
+        }
+        commonTest.dependencies {
+            implementation(projects.core.fakes)
+            implementation(libs.ktor.client.mock)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
+        }
+        jvmTest.dependencies {
+            implementation(libs.ktor.server.test.host)
         }
     }
 }
