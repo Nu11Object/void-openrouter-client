@@ -55,6 +55,25 @@ val ChatRequestMapperTest by testSuite {
             )
         }
 
+        listOf("an empty" to "", "a whitespace-only" to "   ").forEach { (kind, text) ->
+            test("history with $kind completion text is dropped") {
+                val request = chatRequest(
+                    prompt = prompt(id = 4, query = "p"),
+                    history = listOf(
+                        prompt(id = 1, query = "h1"),
+                        completion(id = 2, text = text),
+                        prompt(id = 3, query = "h2")
+                    )
+                )
+
+                request.messages shouldBe listOf(
+                    ChatMessageDto("user", listOf(ChatContentPartDto.Text("h1"))),
+                    ChatMessageDto("user", listOf(ChatContentPartDto.Text("h2"))),
+                    ChatMessageDto("user", listOf(ChatContentPartDto.Text("p")))
+                )
+            }
+        }
+
         test("Error, Interrupted, Images and ImageLoading messages from history are dropped") {
             val request = chatRequest(
                 history = listOf(

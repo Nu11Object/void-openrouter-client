@@ -55,10 +55,14 @@ private suspend fun Message.toChatMessageDtoOrNull(
         }
     )
 
-    is Message.Completion -> ChatMessageDto(
-        role = ROLE_ASSISTANT,
-        content = listOf(ChatContentPartDto.Text(text))
-    )
+    is Message.Completion -> if (text.isBlank()) {
+        null
+    } else {
+        ChatMessageDto(
+            role = ROLE_ASSISTANT,
+            content = listOf(ChatContentPartDto.Text(text))
+        )
+    }
 
     is Message.Images,
     is Message.Error,
