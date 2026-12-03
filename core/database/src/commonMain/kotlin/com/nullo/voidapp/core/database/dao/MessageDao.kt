@@ -138,7 +138,8 @@ interface MessageDao {
 
     /**
      * Closes a failed response: drops it if nothing was generated,
-     * otherwise keeps the text as interrupted.
+     * otherwise keeps what was generated. A response still marked as
+     * generating becomes interrupted.
      */
     @Transaction
     suspend fun failGeneration(messageId: Long) {
