@@ -19,10 +19,11 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpMethod
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.flow.transformWhile
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
@@ -34,7 +35,7 @@ internal class ChatApiServiceImpl(
 
     override fun streamChatCompletion(
         request: ChatCompletionRequestDto,
-    ): Flow<ChatCompletionChunkDto> = callbackFlow {
+    ): Flow<ChatCompletionChunkDto> = channelFlow {
         try {
             httpClient.sse(
                 urlString = CHAT_COMPLETIONS_ENDPOINT,
@@ -45,20 +46,22 @@ internal class ChatApiServiceImpl(
             ) {
                 incoming
                     .takeWhile { it.data != SSE_DONE }
-                    .collect { event ->
-                        val raw = event.data ?: return@collect
-                        val chunk = json.decodeFromString<ChatCompletionChunkDto>(raw)
-                        chunk.error?.let {
-                            throw apiException(error = it, httpStatus = null, cause = null)
-                        }
-                        trySend(chunk)
+                    .mapNotNull { event ->
+                        event.data?.let { json.decodeFromString<ChatCompletionChunkDto>(it) }
                     }
+                    .transformWhile { chunk ->
+                        val error = chunk.error
+                        if (error == null) {
+                            emit(chunk)
+                        } else {
+                            close(apiException(error = error, httpStatus = null, cause = null))
+                        }
+                        error == null
+                    }
+                    .collect { send(it) }
             }
-            close()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: ChatApiException) {
-            close(e)
         } catch (e: ResponseException) {
             close(e.toApiException())
         } catch (e: SSEClientException) {
@@ -66,8 +69,6 @@ internal class ChatApiServiceImpl(
         } catch (e: Exception) {
             close(NetworkException(rawMessage = null, cause = e))
         }
-
-        awaitClose()
     }
 
     override suspend fun generateImage(request: ImageGenerationRequestDto): ImageGenerationResponseDto {
