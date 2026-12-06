@@ -5,13 +5,7 @@ import kotlinx.serialization.json.Json
 import org.koin.dsl.module
 
 val networkModule = module {
-    single<Json> {
-        Json {
-            ignoreUnknownKeys = true
-            explicitNulls = false
-            encodeDefaults = true
-        }
-    }
+    single<Json> { createAppJson() }
     single<HttpClient> {
         HttpClientFactory(
             apiKeyStorage = get(),
