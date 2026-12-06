@@ -1,6 +1,5 @@
 package com.nullo.voidapp.core.data.catalog.data.mapper
 
-import com.nullo.voidapp.core.data.catalog.catalogTestJson
 import com.nullo.voidapp.core.data.catalog.data.service.dto.ImageModelArchitectureDto
 import com.nullo.voidapp.core.data.catalog.data.service.dto.ImageModelDto
 import com.nullo.voidapp.core.data.catalog.data.service.dto.ImageModelsListResponseDto
@@ -8,11 +7,14 @@ import com.nullo.voidapp.core.data.catalog.data.service.dto.ImageParameterCapabi
 import com.nullo.voidapp.core.model.chatmodel.Modality
 import com.nullo.voidapp.core.model.imagemodel.ImageParameter
 import com.nullo.voidapp.core.model.imagemodel.ImageParameterCapability
+import com.nullo.voidapp.core.network.createAppJson
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
+
+private val json = createAppJson()
 
 private fun imageModelDto(
     id: String = "test/image-model",
@@ -176,7 +178,7 @@ val ImageModelDtoMapperTest by testSuite {
 
     testSuite("json") {
         test("decodes a model with enum, range and boolean capabilities") {
-            val model = catalogTestJson
+            val model = json
                 .decodeFromString<ImageModelsListResponseDto>(FULL_IMAGE_MODEL_JSON)
                 .data
                 .single()
@@ -201,7 +203,7 @@ val ImageModelDtoMapperTest by testSuite {
 
         test("an unknown capability type fails with SerializationException") {
             shouldThrow<SerializationException> {
-                catalogTestJson.decodeFromString<ImageModelsListResponseDto>(
+                json.decodeFromString<ImageModelsListResponseDto>(
                     """
                         {
                           "data": [
@@ -224,7 +226,7 @@ val ImageModelDtoMapperTest by testSuite {
 
         test("a model without description fails with SerializationException") {
             shouldThrow<SerializationException> {
-                catalogTestJson.decodeFromString<ImageModelsListResponseDto>(
+                json.decodeFromString<ImageModelsListResponseDto>(
                     """
                         {
                           "data": [
@@ -244,7 +246,7 @@ val ImageModelDtoMapperTest by testSuite {
         }
 
         test("an absent supported parameters field gives an empty map") {
-            val model = catalogTestJson
+            val model = json
                 .decodeFromString<ImageModelsListResponseDto>(MINIMAL_IMAGE_MODEL_JSON)
                 .data
                 .single()
@@ -255,7 +257,7 @@ val ImageModelDtoMapperTest by testSuite {
 
         test("an absent data field fails with SerializationException") {
             shouldThrow<SerializationException> {
-                catalogTestJson.decodeFromString<ImageModelsListResponseDto>("""{"models": []}""")
+                json.decodeFromString<ImageModelsListResponseDto>("""{"models": []}""")
             }
         }
     }

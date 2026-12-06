@@ -7,6 +7,8 @@ import com.nullo.voidapp.core.auth.domain.exception.AuthException.InternalServer
 import com.nullo.voidapp.core.auth.domain.exception.AuthException.InvalidApiKeyException
 import com.nullo.voidapp.core.auth.domain.exception.AuthException.UnexpectedStatusException
 import com.nullo.voidapp.core.auth.domain.exception.AuthException.ValidationNetworkException
+import com.nullo.voidapp.core.network.createAppJson
+import com.nullo.voidapp.core.testing.testHttpClient
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.throwables.shouldThrowAny
@@ -22,6 +24,8 @@ import io.ktor.http.headersOf
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.io.IOException
 
+private val json = createAppJson()
+
 private class AuthApiServiceImplEnv {
     var status = HttpStatusCode.OK
     var responseBody = """{"key":"exchanged-key"}"""
@@ -30,7 +34,7 @@ private class AuthApiServiceImplEnv {
 
     val requests = mutableListOf<HttpRequestData>()
     val service = AuthApiServiceImpl(
-        testHttpClient { request ->
+        testHttpClient(json) { request ->
             requests += request
             engineFailure?.let { throw it }
             respond(
@@ -113,7 +117,7 @@ val AuthApiServiceImplTest by testSuite {
                 val request = env.requests.single()
                 request.method.value shouldBe "POST"
                 request.url.toString() shouldBe "https://openrouter.ai/api/v1/auth/keys"
-                val body = authTestJson.decodeFromString<ExchangeCodeRequest>(
+                val body = json.decodeFromString<ExchangeCodeRequest>(
                     request.body.toByteArray().decodeToString()
                 )
                 body.code shouldBe "auth-code"

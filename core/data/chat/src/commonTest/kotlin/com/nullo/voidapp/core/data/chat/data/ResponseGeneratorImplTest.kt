@@ -10,6 +10,7 @@ import com.nullo.voidapp.core.data.chat.data.service.RequestRejectedException
 import com.nullo.voidapp.core.data.chat.domain.ResponseGenerator
 import com.nullo.voidapp.core.data.chat.imageResponse
 import com.nullo.voidapp.core.data.chat.prompt
+import com.nullo.voidapp.core.fakes.FakeAttachmentStorage
 import com.nullo.voidapp.core.fakes.FakeSessionRepository
 import com.nullo.voidapp.core.model.ActiveModelRef
 import com.nullo.voidapp.core.model.ImageAttachment

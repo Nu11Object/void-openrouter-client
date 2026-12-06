@@ -21,11 +21,13 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(projects.core.fakes)
+            implementation(projects.core.testing)
+            implementation(projects.core.network)
             implementation(libs.ktor.client.mock)
-            implementation(libs.ktor.client.content.negotiation)
-            implementation(libs.ktor.serialization.kotlinx.json)
         }
         jvmTest.dependencies {
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
             implementation(libs.ktor.server.test.host)
         }
     }

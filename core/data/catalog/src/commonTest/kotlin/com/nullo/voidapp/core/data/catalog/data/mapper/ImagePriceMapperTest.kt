@@ -1,14 +1,16 @@
 package com.nullo.voidapp.core.data.catalog.data.mapper
 
 import com.ionspin.kotlin.bignum.decimal.toBigDecimal
-import com.nullo.voidapp.core.data.catalog.catalogTestJson
 import com.nullo.voidapp.core.data.catalog.data.service.dto.ImageEndpointDto
 import com.nullo.voidapp.core.data.catalog.data.service.dto.ImagePricingEntryDto
 import com.nullo.voidapp.core.data.catalog.data.service.dto.ImagePricingResponseDto
 import com.nullo.voidapp.core.model.imagemodel.PricingUnit
+import com.nullo.voidapp.core.network.createAppJson
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.decodeFromString
+
+private val json = createAppJson()
 
 private fun imagePricingEntryDto(
     billable: String = "image",
@@ -175,7 +177,7 @@ val ImagePriceMapperTest by testSuite {
 
     testSuite("json") {
         test("decodes a pricing response") {
-            val pricing = catalogTestJson
+            val pricing = json
                 .decodeFromString<ImagePricingResponseDto>(IMAGE_PRICING_JSON)
                 .toDomain()
 

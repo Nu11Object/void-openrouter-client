@@ -12,12 +12,22 @@ class FakeAttachmentStorage : AttachmentStorage {
     val calls: List<String>
         field = mutableListOf<String>()
 
+    val saveGeneratedCalls: List<Pair<ByteArray, String>>
+        field = mutableListOf<Pair<ByteArray, String>>()
+
+    val paths = mutableListOf<String>()
+
+    val deleteCalls: List<String>
+        field = mutableListOf<String>()
+
+    val failingDeletes = mutableSetOf<String>()
+
     var importFailureNames: Set<String> = emptySet()
     var deleteFailure: Throwable? = null
     var exportFailure: Throwable? = null
     var importDelay: Duration = Duration.ZERO
 
-    override suspend fun listFiles(): List<String> = emptyList()
+    override suspend fun listFiles(): List<String> = paths.toList()
 
     override suspend fun import(source: PlatformFile): ImageAttachment {
         calls += "import:${source.name}"
@@ -35,11 +45,20 @@ class FakeAttachmentStorage : AttachmentStorage {
 
     override suspend fun saveGenerated(bytes: ByteArray, mimeType: String): ImageAttachment {
         calls += "saveGenerated:${bytes.size}:$mimeType"
-        return ImageAttachment(relativePath = "generated/${bytes.size}", mimeType = mimeType)
+        saveGeneratedCalls += bytes to mimeType
+        return ImageAttachment(
+            relativePath = "generated-${saveGeneratedCalls.size}.png",
+            mimeType = mimeType
+        )
     }
 
     override suspend fun delete(relativePath: String) {
         calls += "delete:$relativePath"
+        deleteCalls += relativePath
+        if (relativePath in failingDeletes) {
+            throw IllegalStateException("Failed to delete $relativePath")
+        }
         deleteFailure?.let { throw it }
+        paths.remove(relativePath)
     }
 }

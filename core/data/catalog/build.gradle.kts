@@ -23,8 +23,6 @@ kotlin {
         commonTest.dependencies {
             implementation(projects.core.testing)
             implementation(libs.ktor.client.mock)
-            implementation(libs.ktor.client.content.negotiation)
-            implementation(libs.ktor.serialization.kotlinx.json)
         }
     }
 }

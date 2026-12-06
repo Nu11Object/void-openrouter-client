@@ -4,7 +4,9 @@ import com.nullo.voidapp.core.auth.data.repository.AuthRepositoryImpl
 import com.nullo.voidapp.core.auth.data.service.AuthApiServiceImpl
 import com.nullo.voidapp.core.auth.domain.exception.AuthException.InvalidApiKeyException
 import com.nullo.voidapp.core.auth.domain.usecase.ValidateAndSaveApiKeyUseCase
+import com.nullo.voidapp.core.network.createAppJson
 import com.nullo.voidapp.core.testing.FakeApiKeyStorage
+import com.nullo.voidapp.core.testing.testHttpClient
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -17,12 +19,14 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.flow.first
 
+private val json = createAppJson()
+
 private class AuthFlowEnv {
     var status = HttpStatusCode.OK
 
     val storage = FakeApiKeyStorage()
     val requests = mutableListOf<HttpRequestData>()
-    private val httpClient: HttpClient = testHttpClient { request ->
+    private val httpClient: HttpClient = testHttpClient(json) { request ->
         requests += request
         respond(
             content = "{}",

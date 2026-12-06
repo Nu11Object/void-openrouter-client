@@ -10,6 +10,12 @@ kotlin {
 
             api(libs.kotlinx.coroutines.test)
             api(libs.testBalloon.core)
+            api(libs.ktor.client.core)
+            api(libs.ktor.client.mock)
+            api(libs.kotlinx.serialization.json)
+
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
         }
     }
 }

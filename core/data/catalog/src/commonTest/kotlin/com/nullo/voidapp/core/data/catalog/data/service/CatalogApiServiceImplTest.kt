@@ -4,6 +4,10 @@ import com.ionspin.kotlin.bignum.decimal.toBigDecimal
 import com.nullo.voidapp.core.data.catalog.domain.exception.InternalServerException
 import com.nullo.voidapp.core.data.catalog.domain.exception.NetworkException
 import com.nullo.voidapp.core.model.imagemodel.PricingUnit
+import com.nullo.voidapp.core.network.createAppJson
+import com.nullo.voidapp.core.testing.errorJson
+import com.nullo.voidapp.core.testing.respondJson
+import com.nullo.voidapp.core.testing.testHttpClient
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -14,7 +18,9 @@ import io.ktor.http.HttpStatusCode
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.io.IOException
 
-private fun catalogApi(handler: MockRequestHandler) = CatalogApiServiceImpl(testHttpClient(handler))
+private val json = createAppJson()
+
+private fun catalogApi(handler: MockRequestHandler) = CatalogApiServiceImpl(testHttpClient(json, handler))
 
 private val CLIENT_ERROR_STATUSES = listOf(
     HttpStatusCode.BadRequest,
@@ -110,8 +116,6 @@ private val IMAGE_PRICING_JSON = """
       ]
     }
 """.trimIndent()
-
-private fun errorJson(code: Int) = """{"error":{"message":"x","code":$code}}"""
 
 val CatalogApiServiceImplTest by testSuite {
     testSuite("fetchChatModels") {

@@ -17,9 +17,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
-private val testJson = Json { ignoreUnknownKeys = true }
+private val testJson = createAppJson()
 
 @Serializable
 private class FactoryPayload(val value: String)

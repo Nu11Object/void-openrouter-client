@@ -23,8 +23,5 @@ internal val statusExceptions = listOf(
     HttpStatusCode.GatewayTimeout to InternalServerException::class
 )
 
-internal fun errorJson(code: Int, message: String = "api error"): String =
-    """{"error":{"message":"$message","code":$code}}"""
-
 internal fun sampleImageRequest(): ImageGenerationRequestDto =
     ImageGenerationRequestDto(model = "test/model", prompt = "A cat")

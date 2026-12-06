@@ -1,7 +1,6 @@
 package com.nullo.voidapp.core.data.catalog.data.mapper
 
 import com.ionspin.kotlin.bignum.decimal.toBigDecimal
-import com.nullo.voidapp.core.data.catalog.catalogTestJson
 import com.nullo.voidapp.core.data.catalog.data.service.dto.ChatModelsListResponseDto
 import com.nullo.voidapp.core.data.catalog.data.service.dto.DefaultTuningParametersDto
 import com.nullo.voidapp.core.data.catalog.data.service.dto.ModelArchitectureDto
@@ -12,11 +11,14 @@ import com.nullo.voidapp.core.model.chatmodel.DefaultTuningParameters
 import com.nullo.voidapp.core.model.chatmodel.Modality
 import com.nullo.voidapp.core.model.chatmodel.ModelFeature
 import com.nullo.voidapp.core.model.chatmodel.TuningParameter
+import com.nullo.voidapp.core.network.createAppJson
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
+
+private val json = createAppJson()
 
 private fun modelDto(
     id: String = "test/model",
@@ -356,7 +358,7 @@ val ChatModelDtoMapperTest by testSuite {
 
     testSuite("json") {
         test("decodes a realistic model") {
-            val model = catalogTestJson
+            val model = json
                 .decodeFromString<ChatModelsListResponseDto>(FULL_MODEL_JSON)
                 .data
                 .single()
@@ -391,7 +393,7 @@ val ChatModelDtoMapperTest by testSuite {
         }
 
         test("decodes a minimal model") {
-            val model = catalogTestJson
+            val model = json
                 .decodeFromString<ChatModelsListResponseDto>(MINIMAL_MODEL_JSON)
                 .data
                 .single()
@@ -404,7 +406,7 @@ val ChatModelDtoMapperTest by testSuite {
 
         test("a model without pricing fails with SerializationException") {
             shouldThrow<SerializationException> {
-                catalogTestJson.decodeFromString<ChatModelsListResponseDto>(
+                json.decodeFromString<ChatModelsListResponseDto>(
                     """{"data": [{"id": "no/pricing", "name": "No Pricing"}]}"""
                 )
             }
@@ -412,7 +414,7 @@ val ChatModelDtoMapperTest by testSuite {
 
         test("a numeric prompt price fails with SerializationException") {
             shouldThrow<SerializationException> {
-                catalogTestJson.decodeFromString<ChatModelsListResponseDto>(
+                json.decodeFromString<ChatModelsListResponseDto>(
                     """{"data": [{"id": "numeric/price", "name": "Numeric", "pricing": {"prompt": 0.000003, "completion": "0"}}]}"""
                 )
             }
@@ -420,7 +422,7 @@ val ChatModelDtoMapperTest by testSuite {
 
         test("an absent data field fails with SerializationException") {
             shouldThrow<SerializationException> {
-                catalogTestJson.decodeFromString<ChatModelsListResponseDto>("""{"models": []}""")
+                json.decodeFromString<ChatModelsListResponseDto>("""{"models": []}""")
             }
         }
     }

@@ -1,6 +1,5 @@
 package com.nullo.voidapp.core.data.chat.data.service
 
-import com.nullo.voidapp.core.data.chat.chatTestJson
 import com.nullo.voidapp.core.data.chat.chunk
 import com.nullo.voidapp.core.data.chat.data.dto.chat.ApiErrorDto
 import com.nullo.voidapp.core.data.chat.data.dto.chat.ChatCompletionChunkDto
@@ -9,8 +8,9 @@ import com.nullo.voidapp.core.data.chat.data.dto.chat.ChatContentPartDto
 import com.nullo.voidapp.core.data.chat.data.dto.chat.ChatDeltaDto
 import com.nullo.voidapp.core.data.chat.data.dto.chat.ChatMessageDto
 import com.nullo.voidapp.core.data.chat.data.dto.chat.ChatStreamChoiceDto
-import com.nullo.voidapp.core.data.chat.errorJson
 import com.nullo.voidapp.core.data.chat.statusExceptions
+import com.nullo.voidapp.core.network.createAppJson
+import com.nullo.voidapp.core.testing.errorJson
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.throwables.shouldThrowAny
@@ -42,6 +42,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.json.JsonPrimitive
 
+private val json = createAppJson()
+
 private data class CapturedRequest(
     val method: HttpMethod,
     val path: String,
@@ -49,7 +51,7 @@ private data class CapturedRequest(
 )
 
 private fun sseChunk(content: String): String =
-    "data: ${chatTestJson.encodeToString(chunk(content))}\n\n"
+    "data: ${json.encodeToString(chunk(content))}\n\n"
 
 private fun sseDone(): String = "data: [DONE]\n\n"
 
@@ -68,7 +70,7 @@ private fun sseError(code: JsonPrimitive): String {
         ),
         error = ApiErrorDto(code = code, message = "api error")
     )
-    return "data: ${chatTestJson.encodeToString(chunk)}\n\n"
+    return "data: ${json.encodeToString(chunk)}\n\n"
 }
 
 private fun sampleChatRequest(): ChatCompletionRequestDto =
@@ -93,7 +95,7 @@ private fun withChatApi(
 
     val client = createClient {
         install(ContentNegotiation) {
-            json(chatTestJson)
+            json(json)
         }
         install(SSE)
         install(DefaultRequest) {
@@ -102,7 +104,7 @@ private fun withChatApi(
         }
     }
 
-    block(ChatApiServiceImpl(client, chatTestJson))
+    block(ChatApiServiceImpl(client, json))
 }
 
 private suspend fun ChatApiService.streamContents(): List<String> =
@@ -151,7 +153,7 @@ val ChatApiServiceImplStreamTest by testSuite {
                 val request = captured.shouldNotBeNull()
                 request.method shouldBe HttpMethod.Post
                 request.path shouldBe "/api/v1/chat/completions"
-                val body = chatTestJson.decodeFromString<ChatCompletionRequestDto>(request.body)
+                val body = json.decodeFromString<ChatCompletionRequestDto>(request.body)
                 body.model shouldBe "test/model"
                 body.stream shouldBe true
                 body.messages shouldBe messages
