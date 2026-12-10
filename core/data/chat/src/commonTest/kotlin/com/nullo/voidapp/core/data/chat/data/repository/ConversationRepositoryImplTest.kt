@@ -4,9 +4,10 @@ import com.nullo.voidapp.core.data.chat.data.FakeChatStore
 import com.nullo.voidapp.core.data.chat.data.FakeClock
 import com.nullo.voidapp.core.data.chat.data.FakeConversationDao
 import com.nullo.voidapp.core.data.chat.data.FakeMessageDao
+import com.nullo.voidapp.core.data.chat.data.conversationEntity
+import com.nullo.voidapp.core.data.chat.data.imageEntity
+import com.nullo.voidapp.core.data.chat.data.messageEntity
 import com.nullo.voidapp.core.database.entity.ConversationEntity
-import com.nullo.voidapp.core.database.entity.MessageEntity
-import com.nullo.voidapp.core.database.entity.MessageImageEntity
 import com.nullo.voidapp.core.database.entity.MessageType
 import com.nullo.voidapp.core.fakes.FakeAttachmentStorage
 import com.nullo.voidapp.core.model.Conversation
@@ -42,52 +43,6 @@ private class ConversationRepositoryEnv {
 
     fun messageStates() = store.messages.value.map { it.messageType to it.isGenerating }
 }
-
-private fun conversationEntity(
-    id: Long = 0,
-    title: String? = null,
-    createdAt: Long = id,
-    updatedAt: Long = id,
-) = ConversationEntity(
-    id = id,
-    title = title,
-    createdAt = createdAt,
-    updatedAt = updatedAt
-)
-
-private fun messageEntity(
-    id: Long = 0,
-    conversationId: Long = 1,
-    messageType: MessageType = MessageType.PROMPT,
-    promptId: Long? = null,
-    text: String? = null,
-    reasoning: String? = null,
-    isGenerating: Boolean = false,
-    modelId: String? = null,
-    createdAt: Long? = null,
-) = MessageEntity(
-    id = id,
-    conversationId = conversationId,
-    messageType = messageType,
-    promptId = promptId,
-    text = text,
-    reasoning = reasoning,
-    isGenerating = isGenerating,
-    modelId = modelId,
-    createdAt = createdAt
-)
-
-private fun imageEntity(
-    messageId: Long,
-    relativePath: String,
-    position: Int,
-    mimeType: String = "image/png",
-) = MessageImageEntity(
-    messageId = messageId,
-    relativePath = relativePath,
-    mimeType = mimeType,
-    position = position
-)
 
 private fun ConversationRepositoryEnv.seedTwoConversationsWithImages() {
     store.addConversation(conversationEntity(id = 1, title = "First", createdAt = 1, updatedAt = 1))

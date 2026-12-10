@@ -15,10 +15,11 @@ internal class FakeMessageDao(private val store: FakeChatStore) : MessageDao {
     var findConversationIdsByTextResult: List<Long> = emptyList()
     var closeInterruptedGenerationsFailure: Throwable? = null
     var clearAllFailure: Throwable? = null
+    var updateContentFailure: Throwable? = null
 
-    override suspend fun insert(message: MessageEntity): Long = error("Not used in tests")
+    override suspend fun insert(message: MessageEntity): Long = store.addMessage(message)
 
-    override suspend fun insertImages(images: List<MessageImageEntity>): Unit = error("Not used in tests")
+    override suspend fun insertImages(images: List<MessageImageEntity>): Unit = store.addImages(images)
 
     override fun observeByConversation(conversationId: Long): Flow<List<MessageWithImages>> =
         combine(store.messages, store.images) { messages, images ->
@@ -35,9 +36,27 @@ internal class FakeMessageDao(private val store: FakeChatStore) : MessageDao {
     override suspend fun getMessagesBefore(
         conversationId: Long,
         messageId: Long,
-    ): List<MessageWithImages> = error("Not used in tests")
+    ): List<MessageWithImages> {
+        val messages = store.messages.value
+            .filter { it.conversationId == conversationId && it.id < messageId }
+            .sortedBy { it.id }
+        val images = store.images.value
+        return messages.map { message ->
+            MessageWithImages(
+                message = message,
+                images = images.filter { it.messageId == message.id }
+            )
+        }
+    }
 
-    override suspend fun getLastPrompt(conversationId: Long): MessageWithImages = error("Not used in tests")
+    override suspend fun getLastPrompt(conversationId: Long): MessageWithImages? {
+        val prompt = store.messages.value
+            .filter { it.conversationId == conversationId && it.messageType == MessageType.PROMPT }
+            .maxByOrNull { it.id }
+            ?: return null
+        val images = store.images.value.filter { it.messageId == prompt.id }
+        return MessageWithImages(message = prompt, images = images)
+    }
 
     override suspend fun updateContent(
         messageId: Long,
@@ -45,14 +64,40 @@ internal class FakeMessageDao(private val store: FakeChatStore) : MessageDao {
         searchText: String?,
         reasoning: String?,
         isGenerating: Boolean,
-    ): Unit = error("Not used in tests")
+    ) {
+        updateContentFailure?.let { throw it }
+        store.messages.update { messages ->
+            messages.map { message ->
+                if (message.id == messageId) {
+                    message.copy(
+                        text = text,
+                        searchText = searchText,
+                        reasoning = reasoning,
+                        isGenerating = isGenerating
+                    )
+                } else {
+                    message
+                }
+            }
+        }
+    }
 
     override suspend fun findConversationIdsByText(escapedQuery: String): List<Long> {
         findConversationIdsByTextQueries += escapedQuery
         return findConversationIdsByTextResult
     }
 
-    override suspend fun markInterrupted(messageId: Long): Unit = error("Not used in tests")
+    override suspend fun markInterrupted(messageId: Long) {
+        store.messages.update { messages ->
+            messages.map { message ->
+                if (message.id == messageId && message.isGenerating) {
+                    message.copy(messageType = MessageType.INTERRUPTED, isGenerating = false)
+                } else {
+                    message
+                }
+            }
+        }
+    }
 
     override suspend fun closeInterruptedGenerations() {
         closeInterruptedGenerationsFailure?.let { throw it }
@@ -72,13 +117,39 @@ internal class FakeMessageDao(private val store: FakeChatStore) : MessageDao {
         store.clearMessages()
     }
 
-    override suspend fun deleteResponsesOf(promptId: Long): Unit = error("Not used in tests")
+    override suspend fun deleteResponsesOf(promptId: Long) {
+        store.removeMessages { it.promptId == promptId }
+    }
 
-    override suspend fun deleteErrorMessage(messageId: Long): Unit = error("Not used in tests")
+    override suspend fun deleteErrorMessage(messageId: Long) {
+        store.removeMessages { it.id == messageId && it.messageType == MessageType.ERROR }
+    }
 
-    override suspend fun deleteIfEmpty(messageId: Long): Unit = error("Not used in tests")
+    override suspend fun deleteIfEmpty(messageId: Long) {
+        store.removeMessages { it.id == messageId && it.text == null }
+    }
 
-    override suspend fun getImagePathsOfResponses(promptId: Long): List<String> = error("Not used in tests")
+    override suspend fun getImagePathsOfResponses(promptId: Long): List<String> {
+        val responseIds = store.messages.value
+            .filter { it.promptId == promptId }
+            .map { it.id }
+            .toSet()
+        return store.images.value
+            .filter { it.messageId in responseIds }
+            .map { it.relativePath }
+    }
 
-    override suspend fun finishGeneration(messageId: Long): Int = error("Not used in tests")
+    override suspend fun finishGeneration(messageId: Long): Int {
+        val updatedRows = store.messages.value.count { it.id == messageId && it.isGenerating }
+        store.messages.update { messages ->
+            messages.map { message ->
+                if (message.id == messageId && message.isGenerating) {
+                    message.copy(isGenerating = false)
+                } else {
+                    message
+                }
+            }
+        }
+        return updatedRows
+    }
 }

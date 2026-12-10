@@ -46,6 +46,15 @@ internal class FakeChatStore {
         images.update { it + stored }
     }
 
+    fun removeMessages(predicate: (MessageEntity) -> Boolean) {
+        val messageIds = messages.value
+            .filter(predicate)
+            .map { it.id }
+            .toSet()
+        messages.update { current -> current.filterNot(predicate) }
+        images.update { current -> current.filterNot { it.messageId in messageIds } }
+    }
+
     fun deleteConversation(conversationId: Long) {
         val messageIds = messages.value
             .filter { it.conversationId == conversationId }
@@ -68,8 +77,6 @@ internal class FakeChatStore {
     }
 
     fun clearMessages() {
-        val messageIds = messages.value.map { it.id }.toSet()
-        messages.update { emptyList() }
-        images.update { current -> current.filterNot { it.messageId in messageIds } }
+        removeMessages { true }
     }
 }

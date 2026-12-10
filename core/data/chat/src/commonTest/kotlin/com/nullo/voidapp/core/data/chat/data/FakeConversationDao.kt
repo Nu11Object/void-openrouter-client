@@ -30,7 +30,13 @@ internal class FakeConversationDao(private val store: FakeChatStore) : Conversat
         }
     }
 
-    override suspend fun touch(conversationId: Long, updatedAt: Long): Unit = error("Not used in tests")
+    override suspend fun touch(conversationId: Long, updatedAt: Long) {
+        store.conversations.update { items ->
+            items.map { item ->
+                if (item.id == conversationId) item.copy(updatedAt = updatedAt) else item
+            }
+        }
+    }
 
     override suspend fun delete(conversationId: Long) {
         deleteFailure?.let { throw it }
