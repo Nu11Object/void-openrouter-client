@@ -5,17 +5,27 @@ import com.nullo.voidapp.core.database.entity.MessageEntity
 import com.nullo.voidapp.core.database.entity.MessageImageEntity
 import com.nullo.voidapp.core.database.entity.MessageType
 import com.nullo.voidapp.core.database.entity.MessageWithImages
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 
+internal data class UpdateContentCall(
+    val messageId: Long,
+    val text: String?,
+    val reasoning: String?,
+    val isGenerating: Boolean,
+)
+
 internal class FakeMessageDao(private val store: FakeChatStore) : MessageDao {
 
+    val updateContentCalls = mutableListOf<UpdateContentCall>()
     val findConversationIdsByTextQueries = mutableListOf<String>()
     var findConversationIdsByTextResult: List<Long> = emptyList()
     var closeInterruptedGenerationsFailure: Throwable? = null
     var clearAllFailure: Throwable? = null
     var updateContentFailure: Throwable? = null
+    var getMessagesBeforeGate: CompletableDeferred<Unit>? = null
 
     override suspend fun insert(message: MessageEntity): Long = store.addMessage(message)
 
@@ -37,6 +47,7 @@ internal class FakeMessageDao(private val store: FakeChatStore) : MessageDao {
         conversationId: Long,
         messageId: Long,
     ): List<MessageWithImages> {
+        getMessagesBeforeGate?.await()
         val messages = store.messages.value
             .filter { it.conversationId == conversationId && it.id < messageId }
             .sortedBy { it.id }
@@ -80,6 +91,7 @@ internal class FakeMessageDao(private val store: FakeChatStore) : MessageDao {
                 }
             }
         }
+        updateContentCalls += UpdateContentCall(messageId, text, reasoning, isGenerating)
     }
 
     override suspend fun findConversationIdsByText(escapedQuery: String): List<Long> {

@@ -5,6 +5,7 @@ import com.nullo.voidapp.core.model.ImageAttachment
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.name
 import kotlin.time.Duration
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 
 class FakeAttachmentStorage : AttachmentStorage {
@@ -25,6 +26,7 @@ class FakeAttachmentStorage : AttachmentStorage {
     var importFailureNames: Set<String> = emptySet()
     var deleteFailure: Throwable? = null
     var exportFailure: Throwable? = null
+    var deleteGate: CompletableDeferred<Unit>? = null
     var importDelay: Duration = Duration.ZERO
 
     override suspend fun listFiles(): List<String> = paths.toList()
@@ -55,6 +57,7 @@ class FakeAttachmentStorage : AttachmentStorage {
     override suspend fun delete(relativePath: String) {
         calls += "delete:$relativePath"
         deleteCalls += relativePath
+        deleteGate?.await()
         if (relativePath in failingDeletes) {
             throw IllegalStateException("Failed to delete $relativePath")
         }

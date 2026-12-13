@@ -64,12 +64,14 @@ internal class ChatRepositoryImpl(
             images = images,
             createdAt = now
         )
-        generateResponse(
-            conversationId = conversationId,
-            prompt = prompt,
-            responseId = startedGeneration.responseId,
-            activeModel = activeModel
-        )
+        withInterruptedOnCancellation(startedGeneration.responseId) {
+            generateResponse(
+                conversationId = conversationId,
+                prompt = prompt,
+                responseId = startedGeneration.responseId,
+                activeModel = activeModel
+            )
+        }
     }
 
     override suspend fun regenerateLastResponse(
@@ -87,14 +89,15 @@ internal class ChatRepositoryImpl(
             modelId = activeModel.id,
             now = clock.now().toEpochMilliseconds()
         )
-        deleteFiles(staleImagePaths)
-
-        generateResponse(
-            conversationId = conversationId,
-            prompt = prompt,
-            responseId = responseId,
-            activeModel = activeModel
-        )
+        withInterruptedOnCancellation(responseId) {
+            deleteFiles(staleImagePaths)
+            generateResponse(
+                conversationId = conversationId,
+                prompt = prompt,
+                responseId = responseId,
+                activeModel = activeModel
+            )
+        }
     }
 
     @OptIn(FlowPreview::class)
@@ -154,6 +157,20 @@ internal class ChatRepositoryImpl(
 
     override suspend fun dismissError(messageId: Long) {
         messageDao.deleteErrorMessage(messageId)
+    }
+
+    private suspend fun withInterruptedOnCancellation(
+        responseId: Long,
+        block: suspend () -> Unit,
+    ) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) {
+                messageDao.markInterrupted(responseId)
+            }
+            throw e
+        }
     }
 
     private suspend fun persist(message: Message.Completion) {
