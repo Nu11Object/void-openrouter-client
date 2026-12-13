@@ -1,44 +1,26 @@
 package com.nullo.voidapp.core.data.chat.data.repository
 
 import com.nullo.voidapp.core.data.chat.chunk
-import com.nullo.voidapp.core.data.chat.data.FakeChatApiService
-import com.nullo.voidapp.core.data.chat.data.FakeChatStore
-import com.nullo.voidapp.core.data.chat.data.FakeClock
-import com.nullo.voidapp.core.data.chat.data.FakeConversationDao
-import com.nullo.voidapp.core.data.chat.data.FakeImageEncoder
-import com.nullo.voidapp.core.data.chat.data.FakeMessageDao
-import com.nullo.voidapp.core.data.chat.data.ResponseGeneratorImpl
-import com.nullo.voidapp.core.data.chat.data.conversationEntity
 import com.nullo.voidapp.core.data.chat.data.dto.chat.ChatContentPartDto
 import com.nullo.voidapp.core.data.chat.data.dto.chat.ChatMessageDto
 import com.nullo.voidapp.core.data.chat.data.dto.chat.ImageUrlDto
 import com.nullo.voidapp.core.data.chat.data.imageEntity
-import com.nullo.voidapp.core.data.chat.data.messageEntity
 import com.nullo.voidapp.core.data.chat.data.service.InsufficientCreditsException
 import com.nullo.voidapp.core.data.chat.data.service.InternalServerException
 import com.nullo.voidapp.core.data.chat.data.service.NetworkException
 import com.nullo.voidapp.core.data.chat.data.service.RateLimitedException
 import com.nullo.voidapp.core.data.chat.data.service.RequestRejectedException
 import com.nullo.voidapp.core.data.chat.data.service.UnauthorizedException
-import com.nullo.voidapp.core.data.chat.domain.ChatRepository
-import com.nullo.voidapp.core.data.chat.domain.ResponseGenerator
 import com.nullo.voidapp.core.data.chat.generatedImage
 import com.nullo.voidapp.core.data.chat.imageResponse
 import com.nullo.voidapp.core.database.entity.MessageType
-import com.nullo.voidapp.core.fakes.FakeAttachmentStorage
-import com.nullo.voidapp.core.fakes.FakeSessionRepository
-import com.nullo.voidapp.core.model.ActiveModelRef
 import com.nullo.voidapp.core.model.ErrorReason
 import com.nullo.voidapp.core.model.ImageAttachment
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
-import kotlin.time.Instant
 import kotlinx.coroutines.flow.flow
-
-private val CHAT_MODEL = ActiveModelRef.Chat("test/chat-model")
-private val IMAGE_MODEL = ActiveModelRef.Image("test/image-model")
 
 private class FailureCase(
     val name: String,
@@ -92,139 +74,6 @@ private val failureCases = listOf(
     )
 )
 
-private fun promptEntity(
-    id: Long,
-    text: String,
-    conversationId: Long = 1,
-    createdAt: Long = 1000,
-    searchText: String? = null,
-) = messageEntity(
-    id = id,
-    conversationId = conversationId,
-    text = text,
-    searchText = searchText,
-    createdAt = createdAt
-)
-
-private fun completionEntity(
-    id: Long,
-    promptId: Long,
-    text: String?,
-    reasoning: String? = null,
-    modelId: String? = "old",
-    createdAt: Long = 2000,
-    searchText: String? = text?.lowercase(),
-) = messageEntity(
-    id = id,
-    messageType = MessageType.COMPLETION,
-    promptId = promptId,
-    text = text,
-    reasoning = reasoning,
-    searchText = searchText,
-    modelId = modelId,
-    createdAt = createdAt
-)
-
-private fun imagesEntity(
-    id: Long,
-    promptId: Long,
-    modelId: String? = "test/image-model",
-    createdAt: Long = 5000,
-) = messageEntity(
-    id = id,
-    messageType = MessageType.IMAGES,
-    promptId = promptId,
-    modelId = modelId,
-    createdAt = createdAt
-)
-
-private fun errorEntity(
-    id: Long,
-    promptId: Long,
-    reason: ErrorReason,
-    rawMessage: String?,
-) = messageEntity(
-    id = id,
-    messageType = MessageType.ERROR,
-    promptId = promptId,
-    errorReason = reason.name,
-    errorRawMessage = rawMessage
-)
-
-private fun sentPrompt(id: Long, text: String) = promptEntity(
-    id = id,
-    text = text,
-    createdAt = 5000,
-    searchText = text.lowercase()
-)
-
-private class ChatRepositoryEnv {
-    val store = FakeChatStore()
-    val conversationDao = FakeConversationDao(store)
-    val messageDao = FakeMessageDao(store)
-    val attachmentStorage = FakeAttachmentStorage()
-    val clock = FakeClock(Instant.fromEpochMilliseconds(5000))
-    val chatApi = FakeChatApiService()
-    val imageEncoder = FakeImageEncoder()
-    val sessionRepository = FakeSessionRepository()
-    val generator: ResponseGenerator = ResponseGeneratorImpl(
-        chatApiService = chatApi,
-        sessionRepository = sessionRepository,
-        imageEncoder = imageEncoder,
-        attachmentStorage = attachmentStorage
-    )
-    val repository: ChatRepository = ChatRepositoryImpl(
-        messageDao = messageDao,
-        conversationDao = conversationDao,
-        responseGenerator = generator,
-        attachmentStorage = attachmentStorage,
-        clock = clock
-    )
-
-    fun seedConversation(id: Long = 1, updatedAt: Long = 1000) {
-        store.addConversation(conversationEntity(id = id, updatedAt = updatedAt))
-    }
-
-    fun seedPromptWithImagesResponse(paths: List<String>) {
-        val promptId = store.addMessage(promptEntity(id = 10, text = "Old"))
-        val responseId = store.addMessage(
-            imagesEntity(id = 11, promptId = promptId, modelId = "old", createdAt = 2000)
-        )
-        store.addImages(
-            paths.mapIndexed { position, path ->
-                imageEntity(messageId = responseId, relativePath = path, position = position)
-            }
-        )
-        attachmentStorage.paths += paths
-    }
-
-    suspend fun sendChat(query: String, images: List<ImageAttachment> = emptyList()) {
-        repository.sendPrompt(
-            conversationId = 1,
-            query = query,
-            images = images,
-            activeModel = CHAT_MODEL
-        )
-    }
-
-    suspend fun sendImage(query: String, images: List<ImageAttachment> = emptyList()) {
-        repository.sendPrompt(
-            conversationId = 1,
-            query = query,
-            images = images,
-            activeModel = IMAGE_MODEL
-        )
-    }
-
-    suspend fun regenerateChat() {
-        repository.regenerateLastResponse(conversationId = 1, activeModel = CHAT_MODEL)
-    }
-
-    suspend fun regenerateImage() {
-        repository.regenerateLastResponse(conversationId = 1, activeModel = IMAGE_MODEL)
-    }
-}
-
 val ChatRepositoryImplTest by testSuite {
     testFixture { ChatRepositoryEnv() } asParameterForEach {
 
@@ -241,12 +90,10 @@ val ChatRepositoryImplTest by testSuite {
 
                     env.store.messages.value shouldBe listOf(
                         sentPrompt(id = 1, text = "Hi"),
-                        completionEntity(
+                        generatedCompletion(
                             id = 2,
                             promptId = 1,
-                            text = "Hello world",
-                            modelId = "test/chat-model",
-                            createdAt = 5000
+                            text = "Hello world"
                         )
                     )
                 }
@@ -265,12 +112,10 @@ val ChatRepositoryImplTest by testSuite {
 
                     env.store.messages.value shouldBe listOf(
                         sentPrompt(id = 1, text = "Hi"),
-                        completionEntity(
+                        generatedCompletion(
                             id = 2,
                             promptId = 1,
-                            text = "ok",
-                            modelId = "test/chat-model",
-                            createdAt = 5000
+                            text = "ok"
                         )
                     )
                     env.store.images.value shouldBe listOf(
@@ -330,13 +175,11 @@ val ChatRepositoryImplTest by testSuite {
 
                     env.store.messages.value shouldBe listOf(
                         sentPrompt(id = 1, text = "Hi"),
-                        completionEntity(
+                        generatedCompletion(
                             id = 2,
                             promptId = 1,
                             text = null,
-                            reasoning = "Thinking...",
-                            modelId = "test/chat-model",
-                            createdAt = 5000
+                            reasoning = "Thinking..."
                         )
                     )
                 }
@@ -351,12 +194,10 @@ val ChatRepositoryImplTest by testSuite {
 
                     env.store.messages.value shouldBe listOf(
                         sentPrompt(id = 1, text = "Hi"),
-                        completionEntity(
+                        generatedCompletion(
                             id = 2,
                             promptId = 1,
-                            text = null,
-                            modelId = "test/chat-model",
-                            createdAt = 5000
+                            text = null
                         )
                     )
                 }
@@ -373,7 +214,7 @@ val ChatRepositoryImplTest by testSuite {
 
                     env.store.messages.value shouldBe listOf(
                         sentPrompt(id = 1, text = "A cat"),
-                        imagesEntity(id = 2, promptId = 1)
+                        generatedImages(id = 2, promptId = 1)
                     )
                     env.store.images.value shouldBe listOf(
                         imageEntity(
@@ -440,12 +281,10 @@ val ChatRepositoryImplTest by testSuite {
 
                     env.store.messages.value shouldBe listOf(
                         sentPrompt(id = 1, text = "Hi"),
-                        completionEntity(
+                        generatedCompletion(
                             id = 2,
                             promptId = 1,
-                            text = "partial",
-                            modelId = "test/chat-model",
-                            createdAt = 5000
+                            text = "partial"
                         ),
                         errorEntity(id = 3, promptId = 1, reason = ErrorReason.NETWORK, rawMessage = "api error")
                     )
@@ -499,12 +338,10 @@ val ChatRepositoryImplTest by testSuite {
 
                 env.store.messages.value shouldBe listOf(
                     promptEntity(id = 10, text = "Original query", searchText = "original query"),
-                    completionEntity(
+                    generatedCompletion(
                         id = 13,
                         promptId = promptId,
-                        text = "new",
-                        modelId = "test/chat-model",
-                        createdAt = 5000
+                        text = "new"
                     )
                 )
                 env.store.images.value shouldBe listOf(
@@ -543,12 +380,10 @@ val ChatRepositoryImplTest by testSuite {
                     promptEntity(id = 10, text = "Prompt 1"),
                     completionEntity(id = 11, promptId = 10, text = "Response 1"),
                     promptEntity(id = 12, text = "Prompt 2", createdAt = 3000),
-                    completionEntity(
+                    generatedCompletion(
                         id = 14,
                         promptId = 12,
-                        text = "New response 2",
-                        modelId = "test/chat-model",
-                        createdAt = 5000
+                        text = "New response 2"
                     )
                 )
                 env.chatApi.chatCompletionRequests.single().messages shouldBe listOf(
@@ -567,7 +402,7 @@ val ChatRepositoryImplTest by testSuite {
 
                 env.store.messages.value shouldBe listOf(
                     promptEntity(id = 10, text = "Old"),
-                    imagesEntity(id = 12, promptId = 10)
+                    generatedImages(id = 12, promptId = 10)
                 )
                 env.store.images.value shouldBe listOf(
                     imageEntity(
@@ -592,7 +427,7 @@ val ChatRepositoryImplTest by testSuite {
 
                 env.store.messages.value shouldBe listOf(
                     promptEntity(id = 10, text = "Old"),
-                    imagesEntity(id = 12, promptId = 10)
+                    generatedImages(id = 12, promptId = 10)
                 )
                 env.store.images.value shouldBe listOf(
                     imageEntity(
