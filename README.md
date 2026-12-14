@@ -1,3 +1,5 @@
+**English** | [Русский](README.ru.md)
+
 ![Void banner logo](./assets/banner_logo.png)
 ![About Header](./assets/header_about.png)
 
@@ -152,6 +154,7 @@ Shared Gradle configuration lives in `build-logic`.
 | `voidapp.desktop.application` | Compose Desktop application                                                                              |
 | `voidapp.ios.framework`       | Static iOS framework                                                                                     |
 | `voidapp.quality`             | ktlint checks for KMP libraries and applications                                                         |
+| `voidapp.test.balloon`        | TestBalloon plugin and TestBalloon + Kotest assertions dependencies for `commonTest`                     |
 
 </details>
 <br>
@@ -160,21 +163,22 @@ Shared Gradle configuration lives in `build-logic`.
 
 The project is written in **Kotlin Multiplatform** with **Compose Multiplatform** for the UI.
 
-| Area                 | Technology                                                                                     |
-|----------------------|------------------------------------------------------------------------------------------------|
-| Language             | Kotlin 2.4, Coroutines                                                                         |
-| UI                   | Compose Multiplatform, Material 3                                                              |
-| Navigation           | [Decompose](https://github.com/arkivanov/Decompose)                                            |
-| State management     | [MVIKotlin](https://github.com/arkivanov/MVIKotlin)                                            |
-| Dependency injection | [Koin](https://insert-koin.io)                                                                 |
-| Networking           | [Ktor](https://ktor.io) + kotlinx.serialization                                                |
-| Local database       | [Room](https://developer.android.com/kotlin/multiplatform/room) (KMP) with bundled SQLite      |
-| Preferences          | DataStore                                                                                      |
-| Secure storage       | Tink (Android), Keychain (iOS), java-keyring (Desktop)                                         |
-| Images               | [Coil 3](https://coil-kt.github.io/coil/)                                                      |
-| Markdown rendering   | [multiplatform-markdown-renderer](https://github.com/mikepenz/multiplatform-markdown-renderer) |
-| File picking         | [FileKit](https://github.com/vinceglb/FileKit)                                                 |
-| SVG to ImageVector   | [Valkyrie](https://github.com/ComposeGears/Valkyrie)                                           |
+| Area                 | Technology                                                                                                                     |
+|----------------------|--------------------------------------------------------------------------------------------------------------------------------|
+| Language             | Kotlin 2.4, Coroutines                                                                                                         |
+| UI                   | Compose Multiplatform, Material 3                                                                                              |
+| Navigation           | [Decompose](https://github.com/arkivanov/Decompose)                                                                            |
+| State management     | [MVIKotlin](https://github.com/arkivanov/MVIKotlin)                                                                            |
+| Dependency injection | [Koin](https://insert-koin.io)                                                                                                 |
+| Networking           | [Ktor](https://ktor.io) + kotlinx.serialization                                                                                |
+| Local database       | [Room](https://developer.android.com/kotlin/multiplatform/room) (KMP) with bundled SQLite                                      |
+| Preferences          | DataStore                                                                                                                      |
+| Secure storage       | Tink (Android), Keychain (iOS), java-keyring (Desktop)                                                                         |
+| Images               | [Coil 3](https://coil-kt.github.io/coil/)                                                                                      |
+| Markdown rendering   | [multiplatform-markdown-renderer](https://github.com/mikepenz/multiplatform-markdown-renderer)                                 |
+| File picking         | [FileKit](https://github.com/vinceglb/FileKit)                                                                                 |
+| SVG to ImageVector   | [Valkyrie](https://github.com/ComposeGears/Valkyrie)                                                                           |
+| Testing              | [TestBalloon](https://github.com/infix-de/testBalloon), [Kotest assertions](https://kotest.io/docs/assertions/assertions.html) |
 
 Exact versions live in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
@@ -315,6 +319,13 @@ graph TD
 | `core:data:session`  | Persists the active model, tuning/image parameters and thinking/web search flags.                             |
 | `core:data:catalog`  | Syncs the OpenRouter catalog into Room and exposes use cases to observe, refresh and pin models.              |
 | `core:data:chat`     | Chat and conversation repositories, streaming response generation, attachment storage and image encoding.     |
+
+#### Testing modules
+
+| Module         | Description                                                                                                                                            |
+|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `core:testing` | Shared test utilities: model builders (`chatModel()`, `imageModel()`), `FakeApiKeyStorage` and virtual-time / Main dispatcher helpers for store tests. |
+| `core:fakes`   | In-memory fake repositories used by feature tests.                                                                                                     |
 
 </details>
 
