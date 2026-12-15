@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.voidappKmpLibrary)
+    alias(libs.plugins.voidappTestBalloon)
 }
 
 kotlin {
@@ -10,6 +11,9 @@ kotlin {
             api(libs.kotlinx.coroutines.core)
 
             implementation(projects.core.datastore)
+        }
+        commonTest.dependencies {
+            implementation(projects.core.testing)
         }
     }
 }
