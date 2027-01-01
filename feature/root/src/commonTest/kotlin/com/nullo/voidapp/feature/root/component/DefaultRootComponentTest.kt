@@ -3,6 +3,7 @@ package com.nullo.voidapp.feature.root.component
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.backhandler.BackDispatcher
+import com.arkivanov.essenty.instancekeeper.InstanceKeeperDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.create
 import com.arkivanov.essenty.lifecycle.destroy
@@ -38,14 +39,17 @@ private suspend fun Test.ExecutionScope.withRootEnv(
 
 private class RootComponentEnv {
     private val lifecycles = mutableListOf<LifecycleRegistry>()
+    private val instanceKeepers = mutableListOf<InstanceKeeperDispatcher>()
     private val lifecycle = newLifecycle()
     private val stateKeeper = StateKeeperDispatcher()
+    private val instanceKeeper = newInstanceKeeper()
     val backDispatcher = BackDispatcher()
     val conversationRepository = FakeConversationRepository()
     val settingsRepository = FakeSettingsRepository()
     private val componentContext = DefaultComponentContext(
         lifecycle = lifecycle,
         stateKeeper = stateKeeper,
+        instanceKeeper = instanceKeeper,
         backHandler = backDispatcher
     )
     private val authComponentFactory = FakeAuthComponentFactory()
@@ -57,14 +61,18 @@ private class RootComponentEnv {
         createRoot(context = componentContext, apiKey = apiKey)
 
     fun restoreRoot(savedState: SerializableContainer): DefaultRootComponent {
-        val restoredLifecycle = newLifecycle()
-        val restoredStateKeeper = StateKeeperDispatcher(savedState)
-        val restoredContext = DefaultComponentContext(
-            lifecycle = restoredLifecycle,
-            stateKeeper = restoredStateKeeper,
-            backHandler = BackDispatcher()
+        lifecycle.destroy()
+        instanceKeeper.destroy()
+        return createRoot(
+            context = createRestoredContext(savedState, newInstanceKeeper()),
+            apiKey = null
         )
-        return createRoot(context = restoredContext, apiKey = null)
+    }
+
+    fun recreateRoot(): DefaultRootComponent {
+        val savedState = saveState()
+        lifecycle.destroy()
+        return createRoot(context = createRestoredContext(savedState, instanceKeeper), apiKey = null)
     }
 
     fun saveState(): SerializableContainer = stateKeeper.save()
@@ -95,7 +103,19 @@ private class RootComponentEnv {
 
     fun close() {
         lifecycles.forEach { it.destroy() }
+        instanceKeepers.forEach { it.destroy() }
     }
+
+    private fun createRestoredContext(
+        savedState: SerializableContainer,
+        instanceKeeper: InstanceKeeperDispatcher,
+    ): ComponentContext =
+        DefaultComponentContext(
+            lifecycle = newLifecycle(),
+            stateKeeper = StateKeeperDispatcher(savedState),
+            instanceKeeper = instanceKeeper,
+            backHandler = BackDispatcher()
+        )
 
     private fun createRoot(context: ComponentContext, apiKey: String?): DefaultRootComponent =
         DefaultRootComponent(
@@ -111,6 +131,9 @@ private class RootComponentEnv {
 
     private fun newLifecycle(): LifecycleRegistry =
         LifecycleRegistry().also { it.create() }.also { lifecycles += it }
+
+    private fun newInstanceKeeper(): InstanceKeeperDispatcher =
+        InstanceKeeperDispatcher().also { instanceKeepers += it }
 }
 
 private data class BackNavigationCase(
@@ -254,6 +277,36 @@ val DefaultRootComponentTest by testSuite {
                 env.createRoot()
                 idle()
                 env.conversationRepository.calls.count { it == "cleanUpAfterPreviousSession" } shouldBe 1
+            }
+        }
+
+        test("recreation after the scheduler is idle requests cleanup once") { env ->
+            withRootEnv(env) {
+                env.createRoot()
+                idle()
+                env.recreateRoot()
+                idle()
+                env.conversationRepository.calls.count { it == "cleanUpAfterPreviousSession" } shouldBe 1
+            }
+        }
+
+        test("recreation before the scheduler runs requests cleanup once") { env ->
+            withRootEnv(env) {
+                env.createRoot()
+                env.recreateRoot()
+                idle()
+                env.conversationRepository.calls.count { it == "cleanUpAfterPreviousSession" } shouldBe 1
+            }
+        }
+
+        test("after process death cleanup is requested again") { env ->
+            withRootEnv(env) {
+                env.createRoot()
+                idle()
+                val savedState = env.saveState()
+                env.restoreRoot(savedState = savedState)
+                idle()
+                env.conversationRepository.calls.count { it == "cleanUpAfterPreviousSession" } shouldBe 2
             }
         }
 
