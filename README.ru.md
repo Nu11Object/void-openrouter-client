@@ -329,10 +329,3 @@ graph TD
 | `core:fakes`   | In-memory фейки репозиториев для тестов фич.                                                                                                                               |
 
 </details>
-
-<br>
-
-![Todo Header](./assets/header_todo.png)
-
-- Тесты, начиная с unit-тестов
-- Запуск ktlint в CI

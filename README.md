@@ -328,10 +328,3 @@ graph TD
 | `core:fakes`   | In-memory fake repositories used by feature tests.                                                                                                     |
 
 </details>
-
-<br>
-
-![Todo Header](./assets/header_todo.png)
-
-- Tests, starting with unit tests
-- ktlint check in CI
