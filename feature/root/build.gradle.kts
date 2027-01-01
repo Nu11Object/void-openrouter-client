@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.voidappFeature)
     alias(libs.plugins.voidappKmpSerialization)
+    alias(libs.plugins.voidappTestBalloon)
 }
 
 kotlin {
@@ -21,6 +22,10 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.kotlinx.serialization.core)
             implementation(libs.mvikotlin.main)
+        }
+        commonTest.dependencies {
+            implementation(projects.core.fakes)
+            implementation(projects.core.testing)
         }
     }
 }
