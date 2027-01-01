@@ -9,6 +9,8 @@ import com.arkivanov.decompose.router.stack.pushNew
 import com.arkivanov.decompose.router.stack.replaceAll
 import com.arkivanov.decompose.router.stack.replaceCurrent
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.instancekeeper.InstanceKeeper
+import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.nullo.voidapp.core.data.chat.domain.ConversationRepository
 import com.nullo.voidapp.core.data.settings.domain.SettingsRepository
 import com.nullo.voidapp.core.designsystem.theme.AppTheme
@@ -18,6 +20,10 @@ import com.nullo.voidapp.feature.auth.presentation.component.AuthComponent
 import com.nullo.voidapp.feature.catalog.presentation.component.CatalogComponent
 import com.nullo.voidapp.feature.chat.presentation.component.ChatComponent
 import com.nullo.voidapp.feature.settings.presentation.component.SettingsComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -122,7 +128,9 @@ internal class DefaultRootComponent(
     }
 
     private fun cleanUpAfterPreviousSession() {
-        scope.launch { conversationRepository.cleanUpAfterPreviousSession() }
+        instanceKeeper.getOrCreate {
+            RetainedPreviousSessionCleanup(conversationRepository)
+        }
     }
 
     private fun navigateToStartDestination() {
@@ -132,6 +140,19 @@ internal class DefaultRootComponent(
                 val target = if (hasKey) Config.Chat else Config.Auth
                 navigation.replaceCurrent(target)
             }
+        }
+    }
+
+    private class RetainedPreviousSessionCleanup(private val conversationRepository: ConversationRepository) :
+        InstanceKeeper.Instance {
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+        init {
+            scope.launch { conversationRepository.cleanUpAfterPreviousSession() }
+        }
+
+        override fun onDestroy() {
+            scope.cancel()
         }
     }
 }
